@@ -22,10 +22,17 @@ export const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please sign in
 export const LOGIN_THROTTLED_MESSAGE =
   'Too many sign-in attempts. Please wait a few minutes and try again.';
 
+// The API tags with a `code` the failures that need their own wording. This
+// one is the AI provider refusing the request because the account behind the
+// key has no credit left: the server's sentence already says who can fix it,
+// and "try again in a moment" would be wrong advice.
+export const AI_PROVIDER_NO_CREDIT = 'ai_provider_no_credit';
+
 type ErrorBody = {
   error?: unknown;
   message?: unknown;
   description?: unknown;
+  code?: unknown;
 };
 
 function pickString(value: unknown): string | null {
@@ -58,6 +65,10 @@ function messageForStatus(status: number, data: unknown, fallback: string): stri
   if (status === 403) return 'You do not have permission to do this.';
 
   const bodyMessage = messageFromBody(data);
+
+  if (bodyMessage && (data as ErrorBody | undefined)?.code === AI_PROVIDER_NO_CREDIT) {
+    return bodyMessage.endsWith('.') ? bodyMessage : `${bodyMessage}.`;
+  }
 
   if (status === 400) {
     const description = pickString((data as ErrorBody | undefined)?.description);
